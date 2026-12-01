@@ -110,6 +110,39 @@ func TestAddPackageUsesOfficialV2Contract(t *testing.T) {
 	}
 }
 
+func TestAddPackageMigratesDBSchenkerToDSV(t *testing.T) {
+	t.Parallel()
+
+	for _, carrierCode := range []carrier.Code{carrier.DSV, carrier.DBSCHENKER} {
+		var server *httptest.Server
+		server = httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+			if request.URL.Path != "/dsv/add" || request.Method != http.MethodPost {
+				t.Errorf("request = %s %s", request.Method, request.URL.Path)
+			}
+			response.Header().Set("Content-Type", "application/json")
+			_, _ = response.Write([]byte(`{
+				"status": 200,
+				"packages": [{
+					"eid": "018f00000000400080000000000000aa-S1",
+					"carrier_id": "DSV-1",
+					"package_id": "add-dsv-1",
+					"label_url": "` + server.URL + `/label.pdf",
+					"status": 200
+				}]
+			}`))
+		}))
+		client := newTestClient(t, server)
+		result, err := client.AddPackage(context.Background(), carrierCode, validTestAddRequest())
+		server.Close()
+		if err != nil {
+			t.Fatalf("AddPackage(%q): %v", carrierCode, err)
+		}
+		if result.PackageID != "add-dsv-1" {
+			t.Fatalf("AddPackage(%q) = %#v", carrierCode, result)
+		}
+	}
+}
+
 func TestAddPackageDuplicateEIDReturnsOriginalRecord(t *testing.T) {
 	t.Parallel()
 
@@ -742,7 +775,10 @@ func TestResolveBranchIDDerivation(t *testing.T) {
 		{carrierCode: carrier.PPL, id: "KM123", want: "123"},
 		{carrierCode: carrier.PPL, id: "456", want: "456"},
 		{carrierCode: carrier.CP, zip: "130 00", want: "13000"},
+		{carrierCode: carrier.CP, service: "10", id: "1078", zip: "130 00", want: "1078"},
+		{carrierCode: carrier.CP, service: "9", id: "1078", zip: "130 00", want: "13000"},
 		{carrierCode: carrier.SP, zip: "811 01", want: "81101"},
+		{carrierCode: carrier.DSV, id: "branch-1", zip: "130 00", want: "branch-1"},
 		{carrierCode: carrier.ULOZENKA, service: "CP_NP", id: "x", zip: "130 00", want: "13000"},
 		{carrierCode: carrier.ULOZENKA, service: "OTHER", id: "x", zip: "130 00", want: "x"},
 		{carrierCode: carrier.INTIME, id: "42", want: "42"},

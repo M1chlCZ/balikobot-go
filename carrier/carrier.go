@@ -16,6 +16,12 @@ type Code string
 
 // Common carrier codes accepted by the Balíkobot API.
 const (
+	// DSV is the DSV code. It replaces the former DB Schenker slug; the
+	// provider retires the /dbschenker/* URLs on 2027-09-18.
+	DSV Code = "dsv"
+	// DBSCHENKER is the former DB Schenker code. It is a deprecated alias of
+	// DSV, so existing callers move to /dsv/* without a public API change.
+	DBSCHENKER Code = DSV
 	// PPL is the PPL code.
 	PPL Code = "ppl"
 	// DPD is the DPD code.
@@ -52,6 +58,9 @@ var pattern = regexp.MustCompile(`^[a-z0-9]{2,32}$`)
 // error.
 func FromString(value string) (Code, error) {
 	normalized := strings.ToLower(strings.TrimSpace(value))
+	if normalized == "dbschenker" {
+		normalized = string(DSV)
+	}
 	if !pattern.MatchString(normalized) {
 		return Code(""), fmt.Errorf("carrier: %q is not a valid carrier code", value)
 	}

@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `carrier.DSV` (`dsv`) for the URL set that replaces `/dbschenker/*` on
+  2027-09-18. `carrier.DBSCHENKER` is a deprecated alias of `carrier.DSV`, and
+  `carrier.FromString("dbschenker")` normalizes to `carrier.DSV`, so every
+  request uses `/dsv/*` without a public API change.
+- The README documents the Pošta bez hranic offer from 2027-01-01: live
+  branch data, the Česká pošta service 10 branch ID rule, and the provider's
+  rejection of unsupported combinations.
+
+### Changed
+
+- `ResolveBranchID` returns the stored branch ID for Česká pošta service `10`
+  (Balík na poštu). The other Česká pošta services and Slovenská pošta keep
+  using the branch ZIP without spaces.
+
 ## [0.4.1] - 2026-11-16
 
 ### Fixed

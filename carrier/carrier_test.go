@@ -12,6 +12,7 @@ func TestConstantsUseWireValues(t *testing.T) {
 	t.Parallel()
 
 	codes := map[carrier.Code]string{
+		carrier.DSV:        "dsv",
 		carrier.PPL:        "ppl",
 		carrier.DPD:        "dpd",
 		carrier.DPDCZ:      "dpdcz",
@@ -37,6 +38,9 @@ func TestConstantsUseWireValues(t *testing.T) {
 			t.Errorf("String() = %q, want %q", code.String(), want)
 		}
 	}
+	if carrier.DBSCHENKER != carrier.DSV {
+		t.Errorf("DBSCHENKER = %q, want the DSV alias %q", carrier.DBSCHENKER, carrier.DSV)
+	}
 }
 
 func TestFromStringNormalizesAndAcceptsCustomCodes(t *testing.T) {
@@ -45,6 +49,9 @@ func TestFromStringNormalizesAndAcceptsCustomCodes(t *testing.T) {
 	cases := map[string]carrier.Code{
 		"ppl":                   carrier.PPL,
 		"  PPL\t":               carrier.PPL,
+		"dbschenker":            carrier.DSV,
+		"  DBSChenker ":         carrier.DSV,
+		"dsv":                   carrier.DSV,
 		"CustomCarrier9":        "customcarrier9",
 		"ab":                    "ab",
 		"a1":                    "a1",

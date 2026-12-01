@@ -240,12 +240,19 @@ func validateAddParcel(request AddPackageRequest) error {
 }
 
 // ResolveBranchID derives the branch_id that ADD expects from a stored branch
-// of a carrier. Česká pošta and Slovenská pošta use the branch ZIP without
-// spaces, the Uloženka CP_NP service does the same, PPL strips the KM prefix,
-// and every other carrier uses the stored branch id unchanged.
+// of a carrier. Česká pošta service 10 (Balík na poštu) requires the real
+// branch id since 2027-01-01; its other services and Slovenská pošta use the
+// branch ZIP without spaces. The Uloženka CP_NP service does the same, PPL
+// strips the KM prefix, and every other carrier uses the stored branch id
+// unchanged.
 func ResolveBranchID(carrierCode carrier.Code, service, branchID, branchZip string) string {
 	switch carrierCode {
-	case carrier.CP, carrier.SP:
+	case carrier.CP:
+		if service == "10" {
+			return branchID
+		}
+		return strings.ReplaceAll(branchZip, " ", "")
+	case carrier.SP:
 		return strings.ReplaceAll(branchZip, " ", "")
 	case carrier.ULOZENKA:
 		if service == "CP_NP" {

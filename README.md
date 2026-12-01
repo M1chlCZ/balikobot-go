@@ -1,10 +1,13 @@
 # balikobot-go
 
-A zero-dependency Go client for the Balíkobot shipping API v2. The module uses
-only the Go standard library and the `balikobot` package. The client covers
-branches, packages, labels, tracking, pickup orders and account capabilities,
-including batch and streaming label export, tracking webhook parsing, an
-optional in-memory discovery cache and opt-in retries for read-only calls.
+`balikobot-go` is a Go client for the Balíkobot shipping API v2. It uses only
+the standard library and the `balikobot` package, so it adds no dependencies
+to your build.
+
+The client covers branches, packages, labels, tracking, pickup orders and
+account capabilities. It can export labels in batches or as a stream, parse
+tracking webhooks, cache carrier discovery in memory, and retry read-only calls
+when you opt in.
 
 ## Install
 
@@ -90,7 +93,7 @@ subpackages hold the types:
 
 | Package | Type | Format | Common constants |
 | --- | --- | --- | --- |
-| `carrier` | `carrier.Code` | `^[a-z0-9]{2,32}$` | `PPL`, `DPD`, `DPDCZ`, `DPDSK`, `GEIS`, `GLS`, `INTIME`, `CP`, `CESKAPOSTA`, `BALIKOVNA`, `ZASILKOVNA`, `SP`, `ULOZENKA` |
+| `carrier` | `carrier.Code` | `^[a-z0-9]{2,32}$` | `DSV`, `PPL`, `DPD`, `DPDCZ`, `DPDSK`, `GEIS`, `GLS`, `INTIME`, `CP`, `CESKAPOSTA`, `BALIKOVNA`, `ZASILKOVNA`, `SP`, `ULOZENKA` |
 | `currency` | `currency.Code` | ISO 4217 `^[A-Z]{3}$` | `CZK`, `EUR`, `USD`, `GBP`, `PLN`, `HUF`, `RON`, `BGN`, `HRK`, `CHF`, `NOK`, `SEK`, `DKK` |
 | `country` | `country.Code` | ISO 3166-1 alpha-2 `^[A-Z]{2}$` | EU member states plus `GB`, `CH`, `NO`, `IS`, `LI`, `UA`, `RS`, `BA`, `ME`, `MK`, `AL`, `TR`, `US`, `CA` |
 
@@ -121,6 +124,39 @@ Version 0.2.0 changes every carrier, currency and country parameter from
 `string` to the typed codes. This is a breaking change from v0.1.0. Update
 every call to use the new types, for example
 `client.Labels(ctx, carrier.PPL, packageID)`.
+
+### DSV replaces DB Schenker
+
+Balíkobot retires the `/dbschenker/*` URL set on 2027-09-18. The `/dsv/*` set
+has the same attributes and behavior. The client now sends `carrier.DSV`
+(`"dsv"`) for both the new constant and the deprecated
+`carrier.DBSCHENKER` alias. `carrier.FromString("dbschenker")` also returns
+`carrier.DSV`, so a stored legacy slug moves to the new endpoint without a
+separate mapping:
+
+```go
+code, err := carrier.FromString("dbschenker")
+// code == carrier.DSV, requests use /dsv/*
+```
+
+No request fields change. Replace `carrier.DBSCHENKER` with `carrier.DSV`
+when convenient; the alias stays for source compatibility.
+
+### Pošta bez hranic from 2027-01-01
+
+The provider takes the Pošta bez hranic offer directly from the carrier from
+2027-01-01. The wire format does not change, but the live data does:
+
+- Use `Branches` for pickup points. Carrier-deleted places disappear from the
+  list within hours, so do not cache it as a permanent catalogue.
+- Česká pošta service `10` (Balík na poštu) needs a real `branch_id`.
+  `ResolveBranchID` now returns the stored branch ID for service `10` and
+  keeps the branch ZIP for the other Česká pošta services.
+- The provider rejects unsupported service, country and COD combinations and
+  unsupported add-on services instead of ignoring them. Treat the rejection as
+  a permanent `ErrRejected`; use `ActivatedServices`, `Countries` and
+  `Branches` to render only the current offer.
+- A pickup point must be in the recipient country.
 
 ## Methods
 
@@ -215,7 +251,7 @@ after a partial write the call fails and the caller decides how to recover.
 The client reads every JSON body with a hard limit of 8 MiB. Set
 `Config.MaxResponseBytes` to change the limit. Label and batch label
 downloads, buffered or streamed, use a fixed limit of 4 MiB. The client
-refuses redirects. It compares the response `Content-Type` with the expected
+refuses redirects and compares the response `Content-Type` with the expected
 media type before it decodes the body.
 
 ## Capability cache

@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `SearchBranches` filters the branch list of a carrier service and country by
+  name, city or ZIP. The comparison folds case and Czech diacritics, so
+  `holesovice` matches `Holešovice`. The street is not searched.
+- `NearestBranches` sorts the same list by great-circle distance from a
+  reference point. A branch without a valid coordinate pair is skipped, equal
+  distances are ordered by branch ID, and a limit of zero or less returns every
+  branch with coordinates.
+- Both methods read through `Branches`, so `Config.RetryPolicy` applies to
+  them, and both return `ErrInvalidRequest` for malformed arguments before any
+  request is sent.
+
 ## [0.5.0] - 2026-12-01
 
 ### Added

@@ -163,6 +163,8 @@ The provider takes the Pošta bez hranic offer directly from the carrier from
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `Branches` | `GET /{carrier}/branches/...` | Lists the branches of a service and country |
+| `SearchBranches` | `GET /{carrier}/branches/...` | Lists the branches whose name, city or ZIP matches a query |
+| `NearestBranches` | `GET /{carrier}/branches/...` | Lists the branches sorted by distance from a point |
 | `AddPackage` | `POST /{carrier}/add` | Creates one package. ADD is idempotent on `eid` |
 | `Overview` | `GET /{carrier}/overview` | Lists the packages that ORDER has not closed |
 | `Labels` | `POST /{carrier}/labels` | Gets a fresh label URL for one package |
@@ -182,6 +184,33 @@ The provider takes the Pošta bez hranic offer directly from the carrier from
 | `COD` | `GET /{carrier}/cod4services` | Lists the cash-on-delivery destinations |
 | `CarrierCapabilities` | `GET` the discovery endpoints | Discovers the contracted carriers and services |
 | `ResolveBranchID` | none | Chooses the branch id or the branch zip for an ADD request |
+
+## Branch discovery
+
+`SearchBranches` and `NearestBranches` read the same list as `Branches` and
+filter or sort it on the client, so `Config.RetryPolicy` applies to both. They
+accept the carrier and country codes as strings and normalize them like
+`carrier.FromString` and `country.FromString` do.
+
+`SearchBranches` returns the branches whose name, city or ZIP contains the
+query. The comparison folds case and Czech diacritics, so `holesovice` matches
+`Holešovice` and `PLZEN` matches `Plzeň`. The street is not searched.
+
+```go
+branches, err := client.SearchBranches(ctx, "cp", "10", "CZ", "holesovice")
+```
+
+`NearestBranches` sorts the branches by great-circle distance from a reference
+point, closest first. A branch without a valid coordinate pair is skipped, and
+equal distances are ordered by branch ID. A limit of zero or less returns every
+branch with coordinates.
+
+```go
+branches, err := client.NearestBranches(ctx, "cp", "10", "CZ", 50.0755, 14.4378, 5)
+```
+
+A blank query, a malformed carrier or country code and a reference point
+outside the valid range return `ErrInvalidRequest` before any request is sent.
 
 ## Errors
 
@@ -240,7 +269,8 @@ client, err := balikobot.New(balikobot.Config{
 
 The policy applies only to read-only calls: `Branches`, `Overview`, `Labels`,
 `OrderViewLabels`, `TrackStatus`, `WhoAmI`, `ActivatedServices`, `Countries`,
-`COD`, `CarrierCapabilities` and the label downloads. `AddPackage`,
+`COD`, `CarrierCapabilities` and the label downloads. `SearchBranches` and
+`NearestBranches` read through `Branches`, so they follow the same policy. `AddPackage`,
 `OrderBatch`, `DropPackage` and `OrderPickup` always perform exactly one
 attempt, so an ambiguous mutation is never duplicated automatically. A
 streaming label download retries only while no byte has reached the writer;

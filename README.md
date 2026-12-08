@@ -158,6 +158,13 @@ The provider takes the Pošta bez hranic offer directly from the carrier from
   `Branches` to render only the current offer.
 - A pickup point must be in the recipient country.
 
+### ZIPCODES retired on 2027-02-01
+
+The client does not implement the `ZIPCODES` method. Balíkobot retires it for
+all carriers on 2027-02-01, so do not add a call to
+`/{carrier}/zipcodes/...`. Pickup points and their postal codes come from
+`Branches`, `SearchBranches` and `NearestBranches`.
+
 ## Methods
 
 | Method | Endpoint | Purpose |

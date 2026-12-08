@@ -656,6 +656,9 @@ func (client *Client) branches(
 	return branches, nil
 }
 
+// branchesPath returns the BRANCHES route. Balíkobot retires the separate
+// ZIPCODES method on 2027-02-01; branch and postal-code data must keep coming
+// from BRANCHES.
 func branchesPath(carrierCode carrier.Code, service string, countryCode country.Code) (string, bool) {
 	path := "/" + string(carrierCode) + "/branches/service/" + service
 	switch carrierCode {
